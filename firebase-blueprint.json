@@ -1,0 +1,321 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered learner profile stored privately under the user's UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Backend-managed administrator authorization record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "active", "grantedAt"]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Admin-managed knowledge article, project document, screenshot guide, or PDF learning resource.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Introduction to Data Annotation",
+            "2D Image Annotation",
+            "3D LiDAR Annotation",
+            "3D Bounding Box / Cuboid Annotation",
+            "Semantic Segmentation",
+            "Point Cloud Annotation",
+            "Object Detection and Tracking",
+            "Autonomous Vehicle Data Annotation",
+            "AI and Machine Learning Data Labeling",
+            "Annotation Tools and Software",
+            "Quality Assurance (QA) and Quality Control (QC)",
+            "Real-time Projects and Practical Experience",
+            "Interview Questions and Answers",
+            "Learning Resources and PDF Documents"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 60000
+        },
+        "contentType": {
+          "type": "string",
+          "enum": ["article", "pdf", "image", "project"]
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 10 short topic tags."
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "coverImageName": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "attachmentUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "attachmentName": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "attachmentType": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "attachmentSize": {
+          "type": "number"
+        },
+        "galleryUrls": {
+          "type": "array",
+          "description": "Up to 12 additional image URLs."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published"]
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "readTimeMinutes": {
+          "type": "number"
+        },
+        "authorId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "slug",
+        "category",
+        "summary",
+        "body",
+        "contentType",
+        "tags",
+        "status",
+        "featured",
+        "readTimeMinutes",
+        "authorId",
+        "authorName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Inquiry submitted through the public Contact page; readable only by admins.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "read"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "email", "subject", "message", "status", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Editable platform introduction and author bio displayed on the homepage and About page.",
+      "type": "object",
+      "properties": {
+        "headline": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 160
+        },
+        "subheadline": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "authorRole": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "aboutBio": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 4000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["headline", "subheadline", "authorName", "authorRole", "aboutBio", "updatedAt"]
+    },
+    "BookmarkItem": {
+      "title": "BookmarkItem",
+      "description": "Saved article or PDF reference for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "articleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["articleId", "title", "category", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private learner profile documents containing PII; readable only by owner or admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Backend-controlled admin allowlist; read-only for the matching admin or other admins."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Published knowledge items readable on the platform; drafts and all writes restricted to admins."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Publicly submittable contact messages; reading and triage restricted to admins."
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Publicly readable platform profile settings; editable only by admins."
+    },
+    "/bookmarks/{userId}/items/{articleId}": {
+      "schema": { "$ref": "#/entities/BookmarkItem" },
+      "description": "Private saved items subcollection owned by the authenticated user."
+    }
+  }
+}

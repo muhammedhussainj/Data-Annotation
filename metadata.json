@@ -1,0 +1,6 @@
+{
+  "name": "Data Annotation",
+  "description": "A professional portfolio and knowledge-sharing platform for AI/ML data annotation, 2D/3D labeling, LiDAR point clouds, and autonomous vehicle perception.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

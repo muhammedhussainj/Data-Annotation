@@ -1,0 +1,245 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isEmailPattern(email) {
+      return email is string && email.size() >= 5 && email.size() <= 254 && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'mdhussain15203026@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+    function isValidCategory(cat) {
+      return cat in [
+        'Introduction to Data Annotation',
+        '2D Image Annotation',
+        '3D LiDAR Annotation',
+        '3D Bounding Box / Cuboid Annotation',
+        'Semantic Segmentation',
+        'Point Cloud Annotation',
+        'Object Detection and Tracking',
+        'Autonomous Vehicle Data Annotation',
+        'AI and Machine Learning Data Labeling',
+        'Annotation Tools and Software',
+        'Quality Assurance (QA) and Quality Control (QC)',
+        'Real-time Projects and Practical Experience',
+        'Interview Questions and Answers',
+        'Learning Resources and PDF Documents'
+      ];
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && isEmailPattern(data.email)
+        && data.email == request.auth.token.email
+        && data.role == 'user'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'slug', 'category', 'summary', 'body',
+          'contentType', 'tags', 'status', 'featured', 'readTimeMinutes',
+          'authorId', 'authorName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'slug', 'category', 'summary', 'body',
+          'contentType', 'tags', 'coverImageUrl', 'coverImageName',
+          'attachmentUrl', 'attachmentName', 'attachmentType', 'attachmentSize',
+          'galleryUrls', 'status', 'featured', 'readTimeMinutes',
+          'authorId', 'authorName', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 180 && data.slug.matches('^[a-z0-9\\-]+$')
+        && isValidCategory(data.category)
+        && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 500
+        && data.body is string && data.body.size() <= 60000
+        && data.contentType in ['article', 'pdf', 'image', 'project']
+        && data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 60))
+        && (!('coverImageUrl' in data) || (data.coverImageUrl is string && data.coverImageUrl.size() <= 1000))
+        && (!('coverImageName' in data) || (data.coverImageName is string && data.coverImageName.size() <= 255))
+        && (!('attachmentUrl' in data) || (data.attachmentUrl is string && data.attachmentUrl.size() <= 1000))
+        && (!('attachmentName' in data) || (data.attachmentName is string && data.attachmentName.size() <= 255))
+        && (!('attachmentType' in data) || (data.attachmentType is string && data.attachmentType.size() <= 100))
+        && (!('attachmentSize' in data) || (data.attachmentSize is number && data.attachmentSize >= 0 && data.attachmentSize <= 52428800))
+        && (!('galleryUrls' in data) || (data.galleryUrls is list && data.galleryUrls.size() <= 12 && (data.galleryUrls.size() == 0 || (data.galleryUrls[0] is string && data.galleryUrls[0].size() <= 1000))))
+        && data.status in ['draft', 'published']
+        && data.featured is bool
+        && data.readTimeMinutes is number && data.readTimeMinutes >= 1 && data.readTimeMinutes <= 120
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && isEmailPattern(data.email)
+        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 160
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 2000
+        && data.status in ['new', 'read']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll(['headline', 'subheadline', 'authorName', 'authorRole', 'aboutBio', 'updatedAt'])
+        && data.keys().hasOnly(['headline', 'subheadline', 'authorName', 'authorRole', 'aboutBio', 'updatedAt'])
+        && data.headline is string && data.headline.size() >= 4 && data.headline.size() <= 160
+        && data.subheadline is string && data.subheadline.size() >= 10 && data.subheadline.size() <= 500
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
+        && data.authorRole is string && data.authorRole.size() >= 2 && data.authorRole.size() <= 120
+        && data.aboutBio is string && data.aboutBio.size() >= 10 && data.aboutBio.size() <= 4000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data, articleId) {
+      return data.keys().hasAll(['articleId', 'title', 'category', 'createdAt'])
+        && data.keys().hasOnly(['articleId', 'title', 'category', 'createdAt'])
+        && isValidId(data.articleId)
+        && data.articleId == articleId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 100
+        && data.createdAt is timestamp;
+    }
+
+    // ---- Users (PII isolated to owner or admin) ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // ---- Admins (read-only allowlist managed via backend/console) ----
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // ---- Articles (publicly readable when published; admin full control) ----
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isValidId(articleId)
+        && isAdmin()
+        && isValidArticle(incoming())
+        && incoming().id == articleId
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(articleId)
+        && isAdmin()
+        && isValidArticle(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'category', 'summary', 'body',
+          'contentType', 'tags', 'coverImageUrl', 'coverImageName',
+          'attachmentUrl', 'attachmentName', 'attachmentType', 'attachmentSize',
+          'galleryUrls', 'status', 'featured', 'readTimeMinutes',
+          'authorName', 'updatedAt'
+        ]);
+      allow delete: if isValidId(articleId) && isAdmin();
+    }
+
+    // ---- Contact Messages (public create; admin-only read/triage) ----
+    match /contactMessages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId)
+        && isValidContactMessage(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(messageId)
+        && isAdmin()
+        && isValidContactMessage(incoming())
+        && incoming().name == existing().name
+        && incoming().email == existing().email
+        && incoming().subject == existing().subject
+        && incoming().message == existing().message
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    // ---- Site Settings (public read; admin write) ----
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'profile';
+      allow list: if false;
+      allow create, update: if isValidId(settingId)
+        && settingId == 'profile'
+        && isAdmin()
+        && isValidSiteSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // ---- Bookmarks (strictly private per user, parent article must exist) ----
+    match /bookmarks/{userId}/items/{articleId} {
+      allow get: if isValidId(userId) && isValidId(articleId) && isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isValidId(userId)
+        && isValidId(articleId)
+        && isOwner(userId)
+        && isValidBookmark(incoming(), articleId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/articles/$(articleId))
+        && get(/databases/$(database)/documents/articles/$(articleId)).data.status == 'published';
+      allow update: if false;
+      allow delete: if isValidId(userId) && isValidId(articleId) && isOwner(userId);
+    }
+  }
+}
